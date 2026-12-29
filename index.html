@@ -1,0 +1,2931 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d121a">
+  <meta name="description" content="FFXI ナイズル島のランプ手順支援と突入タイマーをまとめたスマホ・タブレット向け単体HTMLツール">
+  <title>ナイズル ランプ手順 &amp; タイマー</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d121a;
+      --bg-elev: #151c27;
+      --bg-card: #192230;
+      --bg-ctrl: #212c3e;
+      --bg-ctrl-hover: #29374d;
+      --border: #2c3a4f;
+      --border-strong: #415572;
+      --text: #eef3f9;
+      --text-muted: #98a8be;
+      --text-dim: #73849b;
+
+      --accent: #4ec8e8;
+      --accent-soft: rgba(78, 200, 232, 0.14);
+      --accent-border: rgba(78, 200, 232, 0.45);
+
+      --lit: #f5b83d;
+      --lit-bg: rgba(245, 184, 61, 0.2);
+      --lit-border: #f5b83d;
+      --lit-ink: #121720;
+
+      --ok: #3dd49a;
+      --ok-bg: rgba(61, 212, 154, 0.16);
+      --ok-border: rgba(61, 212, 154, 0.55);
+
+      --danger: #eb6776;
+      --danger-bg: rgba(235, 103, 118, 0.16);
+      --danger-border: rgba(235, 103, 118, 0.52);
+
+      --warn: #f2a649;
+      --warn-bg: rgba(242, 166, 73, 0.14);
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --radius-pill: 999px;
+      --target: 44px;
+      --gap: 10px;
+      --topbar-h: 62px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "BIZ UDPGothic", "Noto Sans JP", sans-serif;
+      font-size: 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      -webkit-text-size-adjust: 100%;
+      scroll-padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 12px);
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(78, 200, 232, 0.08), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      overflow-wrap: break-word;
+      padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    p {
+      margin: 0;
+      text-wrap: pretty;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      cursor: pointer;
+    }
+
+    :where(button, input, [tabindex]):focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* ---------- Top Sticky Timer Bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(13, 18, 26, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding-top: max(6px, env(safe-area-inset-top, 0px));
+      padding-bottom: 6px;
+      padding-left: max(10px, env(safe-area-inset-left, 0px));
+      padding-right: max(10px, env(safe-area-inset-right, 0px));
+    }
+
+    .topbar-inner {
+      max-inline-size: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-block-size: 48px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-inline-size: 0;
+    }
+
+    .brand-icon {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      color: var(--lit);
+    }
+
+    .brand-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: var(--text);
+    }
+
+    @media (max-width: 479px) {
+      .brand-title {
+        display: none;
+      }
+    }
+
+    @media (max-width: 379px) {
+      .brand {
+        display: none;
+      }
+    }
+
+    .timer-display-btn {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      min-block-size: 44px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .timer-display-btn:active {
+      transform: scale(0.985);
+    }
+
+    .timer-display-btn[data-state="warn"] {
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .timer-display-btn[data-state="danger"] {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .timer-display-btn[data-state="over"] {
+      border-color: var(--danger);
+      background: rgba(235, 103, 118, 0.28);
+    }
+
+    .timer-display-btn[data-running="true"] .timer-main {
+      color: #ffffff;
+    }
+
+    .timer-main-wrap {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .timer-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .timer-display-btn[data-state="warn"] .timer-tag,
+    .timer-display-btn[data-state="warn"] .timer-main {
+      color: var(--warn);
+    }
+
+    .timer-display-btn[data-state="danger"] .timer-tag,
+    .timer-display-btn[data-state="danger"] .timer-main,
+    .timer-display-btn[data-state="over"] .timer-tag,
+    .timer-display-btn[data-state="over"] .timer-main {
+      color: var(--danger);
+    }
+
+    .timer-main {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+      color: var(--accent);
+    }
+
+    .timer-sub {
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 479px) {
+      .timer-sub {
+        display: none;
+      }
+      .timer-main {
+        font-size: 1.32rem;
+      }
+    }
+
+    .timer-status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      align-self: center;
+      flex-shrink: 0;
+    }
+
+    .timer-display-btn[data-running="true"] .timer-status-dot {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .timer-display-btn[data-running="true"][data-state="danger"] .timer-status-dot,
+    .timer-display-btn[data-running="true"][data-state="over"] .timer-status-dot {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: var(--target);
+      min-block-size: var(--target);
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      gap: 5px;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-ctrl-hover);
+    }
+
+    .btn-icon:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-icon:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-play {
+      min-inline-size: 54px;
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .btn-play[aria-pressed="true"] {
+      border-color: var(--warn);
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    /* ---------- Main App Container ---------- */
+    .app {
+      max-inline-size: 1040px;
+      margin: 0 auto;
+      padding: 10px max(10px, env(safe-area-inset-right, 0px)) 16px max(10px, env(safe-area-inset-left, 0px));
+      display: grid;
+      gap: var(--gap);
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    @media (min-width: 780px) {
+      .app {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 14px;
+        padding-top: 14px;
+      }
+    }
+
+    .side-stack {
+      display: grid;
+      gap: var(--gap);
+      min-inline-size: 0;
+    }
+
+    .panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      min-inline-size: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .panel {
+        padding: 14px;
+        gap: 12px;
+      }
+    }
+
+    /* ---------- Count Selector (Primary Control) ---------- */
+    .count-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      min-inline-size: 0;
+      min-block-size: 50px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    @media (pointer: coarse) {
+      .seg-btn {
+        min-block-size: 52px;
+      }
+    }
+
+    .seg-btn:active {
+      transform: scale(0.97);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: #09131a;
+      box-shadow: 0 2px 10px rgba(78, 200, 232, 0.28);
+    }
+
+    .tool-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-inline-size: 40px;
+      min-block-size: 40px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    @media (pointer: coarse) {
+      .chip-btn {
+        min-block-size: 44px;
+      }
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .chip-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ---------- Status Strip ---------- */
+    .status-strip {
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 8px 10px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .status-strip[data-status="solved"],
+    .status-strip[data-status="cleared"] {
+      border-color: var(--ok-border);
+      background: var(--ok-bg);
+    }
+
+    .status-strip[data-status="conflict"] {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-count {
+      font-size: 0.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .round-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .status-strip[data-status="solved"] .round-pill,
+    .status-strip[data-status="cleared"] .round-pill {
+      background: rgba(61, 212, 154, 0.22);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .status-count strong {
+      font-size: 1.08rem;
+      color: var(--accent);
+    }
+
+    .status-strip[data-status="solved"] .status-count strong,
+    .status-strip[data-status="cleared"] .status-count strong {
+      color: var(--ok);
+    }
+
+    .status-strip[data-status="conflict"] .status-count strong {
+      color: var(--danger);
+    }
+
+    .confirmed-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .mini-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 23px;
+      height: 23px;
+      padding: 0 5px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-dim);
+      background: var(--bg);
+    }
+
+    .mini-slot.is-fixed {
+      border-style: solid;
+      border-color: var(--lit-border);
+      background: var(--lit-bg);
+      color: var(--lit);
+    }
+
+    .mini-slot.is-solved {
+      border-style: solid;
+      border-color: var(--ok-border);
+      background: rgba(61, 212, 154, 0.22);
+      color: #b4f8dc;
+    }
+
+    .status-note {
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .status-strip[data-status="conflict"] .status-note {
+      color: #ffd3d8;
+    }
+
+    .status-strip[data-status="solved"] .status-note,
+    .status-strip[data-status="cleared"] .status-note {
+      color: #c8f9e4;
+    }
+
+    .status-strip[data-status="active"] .status-note {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+    }
+
+    /* ---------- Hero Single-Tap Lamp Cards ---------- */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .section-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .card-col {
+      display: grid;
+      gap: 4px;
+      min-inline-size: 0;
+    }
+
+    .card-pos {
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .lamp-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-block-size: 118px;
+      min-inline-size: 0;
+      width: 100%;
+      padding: 10px 3px 9px;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .lamp-card:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .lamp-card:disabled {
+      cursor: default;
+    }
+
+    .lamp-card[aria-pressed="false"] {
+      border-color: rgba(235, 103, 118, 0.38);
+      background: linear-gradient(180deg, var(--bg-card) 0%, rgba(235, 103, 118, 0.06) 100%);
+    }
+
+    .lamp-card[aria-pressed="true"] {
+      border-color: var(--lit-border);
+      background: linear-gradient(180deg, #ffce5c 0%, var(--lit) 100%);
+      color: var(--lit-ink);
+      box-shadow: 0 0 18px rgba(245, 184, 61, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .lamp-card.is-cleared {
+      border-color: var(--ok-border);
+      background: linear-gradient(180deg, #52e3aa 0%, var(--ok) 100%);
+      color: #0b1c15;
+      box-shadow: 0 0 18px rgba(61, 212, 154, 0.35);
+    }
+
+    .lamp-card-badge {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-size: 0.6rem;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: rgba(18, 23, 32, 0.85);
+      color: var(--lit);
+    }
+
+    .lamp-card.is-cleared .lamp-card-badge {
+      color: var(--ok);
+    }
+
+    .lamp-card-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 6px;
+      max-inline-size: 100%;
+    }
+
+    .lamp-card-sym {
+      font-size: 1.9rem;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .lamp-card-memo {
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-muted);
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 3px;
+    }
+
+    .lamp-card[aria-pressed="true"] .lamp-card-memo {
+      color: rgba(18, 23, 32, 0.78);
+    }
+
+    .lamp-card-state {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: calc(100% - 4px);
+      padding: 5px 2px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(235, 103, 118, 0.14);
+      color: #f39aa4;
+    }
+
+    .lamp-card[aria-pressed="true"] .lamp-card-state {
+      background: rgba(18, 23, 32, 0.16);
+      color: var(--lit-ink);
+    }
+
+    .lamp-card.is-cleared .lamp-card-state {
+      background: rgba(11, 28, 21, 0.16);
+      color: #0b1c15;
+    }
+
+    /* ---------- Action & Navigation Controls ---------- */
+    .action-stack {
+      display: grid;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-block-size: 54px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--accent);
+      background: var(--accent);
+      color: #08131a;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .btn-primary.is-ok {
+      border-color: var(--ok);
+      background: var(--ok);
+      color: #081a13;
+    }
+
+    .btn-primary:disabled {
+      border-color: var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .nav-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .btn-nav {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-block-size: 46px;
+      padding: 0 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-nav:hover:not(:disabled) {
+      background: var(--bg-ctrl-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .btn-nav:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    /* ---------- Candidate Matrix ---------- */
+    .matrix-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(44, 58, 79, 0.55);
+      border-right: 1px solid rgba(44, 58, 79, 0.35);
+      font-size: 0.82rem;
+    }
+
+    .matrix-table tr:last-child th,
+    .matrix-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .matrix-table th:last-child,
+    .matrix-table td:last-child {
+      border-right: 0;
+    }
+
+    .matrix-table thead th {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 4px;
+    }
+
+    .matrix-table tbody th {
+      background: var(--bg-card);
+      text-align: left;
+      padding: 5px 8px;
+      white-space: nowrap;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .matrix-memo {
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 4px;
+    }
+
+    .cell-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 24px;
+      height: 22px;
+      border-radius: 5px;
+      font-weight: 800;
+    }
+
+    .cell-mark.is-confirmed {
+      background: var(--lit);
+      color: var(--lit-ink);
+    }
+
+    .cell-mark.is-possible {
+      color: var(--accent);
+    }
+
+    .cell-mark.is-impossible {
+      color: #39485e;
+    }
+
+    /* ---------- History List ---------- */
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .history-num {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      min-inline-size: 22px;
+    }
+
+    .history-seq {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
+    }
+
+    .h-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+
+    .h-chip.is-lit {
+      border-color: var(--lit-border);
+      background: var(--lit-bg);
+      color: var(--lit);
+    }
+
+    .h-arrow {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+    }
+
+    .history-meta {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    .empty-note {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 10px 6px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    /* ---------- Dialogs ---------- */
+    dialog {
+      max-inline-size: min(440px, calc(100vw - 24px));
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      background: var(--bg-elev);
+      color: var(--text);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      max-block-size: calc(100dvh - 32px);
+      overflow-y: auto;
+    }
+
+    dialog::backdrop {
+      background: rgba(5, 8, 14, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .dlg-inner {
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .dlg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dlg-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .dlg-close {
+      min-inline-size: 40px;
+      min-block-size: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .dlg-group {
+      display: grid;
+      gap: 8px;
+    }
+
+    .dlg-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .dlg-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dlg-row > button {
+      flex: 1 1 auto;
+      min-block-size: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-ctrl);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .dlg-row > button[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .dlg-row > button.btn-danger {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: #ffb8c0;
+    }
+
+    .dlg-row > button.btn-ok {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #08131a;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-block-size: 44px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .memo-edit-row {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+
+    .memo-sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-ctrl);
+      border: 1px solid var(--border-strong);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .memo-input {
+      min-block-size: 44px;
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .memo-input.is-active-target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .preset-tags {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .tag-btn {
+      min-block-size: 36px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .tag-btn:hover {
+      border-color: var(--accent-border);
+      color: var(--text);
+    }
+
+    .help-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: 8px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text);
+    }
+
+    .help-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .timer-adjust-readout {
+      text-align: center;
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      padding: 6px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .timer-display-btn[data-running="true"][data-state="danger"] .timer-status-dot {
+        animation: pulse-dot 1.1s ease-in-out infinite;
+      }
+      @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+      }
+      .cards-grid.is-fresh .lamp-card {
+        animation: card-pop 0.22s ease-out;
+      }
+      @keyframes card-pop {
+        from { transform: translateY(4px) scale(0.97); opacity: 0.7; }
+        to { transform: translateY(0) scale(1); opacity: 1; }
+      }
+    }
+
+    @media (forced-colors: active) {
+      .lamp-card[aria-pressed="true"],
+      .seg-btn[aria-pressed="true"],
+      .cell-mark.is-confirmed {
+        outline: 2px solid ButtonText;
+        outline-offset: -2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18h6"/>
+          <path d="M10 22h4"/>
+          <path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/>
+        </svg>
+        <h1 class="brand-title" data-i18n="brandTitle">ナイズル</h1>
+      </div>
+
+      <button type="button" id="timer-display-btn" class="timer-display-btn" data-i18n-aria="timerOpenAria" aria-label="突入タイマー設定を開く">
+        <span class="timer-status-dot" aria-hidden="true"></span>
+        <span class="timer-main-wrap">
+          <span id="timer-mode-tag" class="timer-tag">残り</span>
+          <span id="timer-main" class="timer-main">30:00</span>
+        </span>
+        <span id="timer-sub" class="timer-sub">経過 00:00</span>
+      </button>
+
+      <div class="top-actions">
+        <button type="button" id="timer-toggle-btn" class="btn-icon btn-play" aria-pressed="false" aria-label="タイマー開始">
+          <span id="timer-toggle-label">開始</span>
+        </button>
+        <button type="button" id="timer-reset-top-btn" class="btn-icon" data-i18n-aria="timerResetAria" aria-label="タイマーリセット" disabled>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button type="button" id="timer-settings-btn" class="btn-icon" data-i18n-aria="settingsTitle" aria-label="設定">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app">
+    <section class="panel" aria-labelledby="solver-heading">
+      <h2 id="solver-heading" class="visually-hidden" data-i18n="solverHeading">ランプ手順支援</h2>
+
+      <div class="count-bar" role="group" data-i18n-aria="lampCountGroup" aria-label="ランプ本数">
+        <button type="button" class="seg-btn" data-count="3" aria-pressed="false">3本</button>
+        <button type="button" class="seg-btn" data-count="4" aria-pressed="true">4本</button>
+        <button type="button" class="seg-btn" data-count="5" aria-pressed="false">5本</button>
+      </div>
+
+      <div id="status-strip" class="status-strip" data-status="active">
+        <div class="status-row">
+          <span class="status-count">
+            <span id="round-pill" class="round-pill">第1回</span>
+            <span id="status-count-text">残り <strong>24</strong> / 24 通り</span>
+          </span>
+          <span id="confirmed-strip" class="confirmed-strip" data-i18n-aria="confirmedStripAria" aria-label="確定済み手順"></span>
+        </div>
+        <p id="status-note" class="status-note"></p>
+      </div>
+
+      <div class="section-head">
+        <span id="order-title" class="section-title">今回押す順</span>
+        <div class="tool-btns">
+          <button type="button" id="labels-btn" class="chip-btn" data-i18n="labelsBtn">名前・メモ</button>
+          <button type="button" id="help-btn" class="chip-btn" data-i18n-aria="helpTitle" aria-label="使い方">?</button>
+        </div>
+      </div>
+
+      <div id="cards-grid" class="cards-grid" style="--n: 4;"></div>
+
+      <div class="action-stack">
+        <button type="button" id="record-btn" class="btn-primary">記録して次へ（0本点灯）</button>
+        <div class="nav-row" role="group" data-i18n-aria="historyNavGroup" aria-label="履歴移動">
+          <button type="button" id="first-btn" class="btn-nav" data-i18n="firstBtn" data-i18n-aria="firstAria" aria-label="最初に戻る" disabled>⏮ 最初へ</button>
+          <button type="button" id="undo-btn" class="btn-nav" data-i18n="backBtn" data-i18n-aria="backAria" aria-label="1つ戻る" disabled>◀ 戻る</button>
+          <button type="button" id="redo-btn" class="btn-nav" data-i18n="nextBtn" data-i18n-aria="nextAria" aria-label="1つ進む" disabled>進む ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="side-stack">
+      <section class="panel" aria-labelledby="matrix-heading">
+        <div class="section-head">
+          <h2 id="matrix-heading" class="section-title" data-i18n="matrixTitle">位置ごとの候補</h2>
+          <span class="section-hint" data-i18n="matrixLegend">★確定 / ○候補 / ・不可</span>
+        </div>
+        <div class="matrix-wrap" role="region" aria-labelledby="matrix-heading" tabindex="0">
+          <table id="matrix-table" class="matrix-table">
+            <caption class="visually-hidden" data-i18n="matrixCaption">各順番ごとのランプ候補状況</caption>
+            <thead id="matrix-head"></thead>
+            <tbody id="matrix-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="history-heading">
+        <div class="section-head">
+          <h2 id="history-heading" class="section-title"><span data-i18n="historyTitle">試行履歴</span> <span id="history-count">(0)</span></h2>
+          <span id="history-redo-hint" class="section-hint">新しい順</span>
+        </div>
+        <div id="history-container"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Settings Dialog -->
+  <dialog id="timer-dialog" aria-labelledby="timer-dialog-title" closedby="any">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <h2 id="timer-dialog-title" class="dlg-title" data-i18n="settingsTitle">設定</h2>
+        <button type="button" class="dlg-close" data-close data-i18n-aria="closeAria" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="languageLabel">言語 / Language</span>
+        <div class="dlg-row">
+          <button type="button" id="lang-ja-btn" aria-pressed="true">日本語</button>
+          <button type="button" id="lang-en-btn" aria-pressed="false">English</button>
+        </div>
+      </div>
+
+      <div id="timer-adjust-readout" class="timer-adjust-readout">残り 30:00</div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="displayModeLabel">表示モード</span>
+        <div class="dlg-row">
+          <button type="button" id="mode-remaining-btn" aria-pressed="true" data-i18n="modeRemaining">残り時間 (30分)</button>
+          <button type="button" id="mode-elapsed-btn" aria-pressed="false" data-i18n="modeElapsed">経過時間</button>
+        </div>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="adjustLabel">経過時間を補正（開始押し忘れ時）</span>
+        <div class="dlg-row">
+          <button type="button" data-adjust="-300" data-i18n="adjMinus5">−5分</button>
+          <button type="button" data-adjust="-60" data-i18n="adjMinus1">−1分</button>
+          <button type="button" data-adjust="60" data-i18n="adjPlus1">＋1分</button>
+          <button type="button" data-adjust="300" data-i18n="adjPlus5">＋5分</button>
+        </div>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="soundLabel">アラート通知音（Web Audio）</span>
+        <label class="check-row" for="sound-enabled">
+          <input type="checkbox" id="sound-enabled">
+          <span data-i18n="soundCheck">残り 10分・5分・3分・1分・0分 で鳴らす</span>
+        </label>
+        <div class="dlg-row">
+          <button type="button" id="test-sound-btn" data-i18n="testSoundBtn">テスト音を鳴らす</button>
+        </div>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="confirmSettingLabel">確認ダイアログ</span>
+        <label class="check-row" for="confirm-count-switch">
+          <input type="checkbox" id="confirm-count-switch">
+          <span data-i18n="confirmCountCheck">履歴があるときに本数切替を確認する</span>
+        </label>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="resetLabel">リセット</span>
+        <div class="dlg-row">
+          <button type="button" id="timer-reset-btn" class="btn-danger" data-i18n="timerResetBtn">タイマーを 30:00 にリセット</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Lamp Labels & Memo Dialog -->
+  <dialog id="labels-dialog" aria-labelledby="labels-dialog-title" closedby="any">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <h2 id="labels-dialog-title" class="dlg-title" data-i18n="labelsTitle">ランプの名前・メモ</h2>
+        <button type="button" class="dlg-close" data-close data-i18n-aria="closeAria" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="notationLabel">表記タイプ</span>
+        <div class="dlg-row">
+          <button type="button" id="label-style-alpha" aria-pressed="true">A / B / C / D / E</button>
+          <button type="button" id="label-style-num" aria-pressed="false">1 / 2 / 3 / 4 / 5</button>
+        </div>
+      </div>
+
+      <div class="dlg-group">
+        <span class="dlg-label" data-i18n="memoLabel">各ランプの短いメモ（最大6文字・任意）</span>
+        <div id="memo-editor" class="dlg-group"></div>
+        <div id="preset-tags" class="preset-tags" data-i18n-aria="presetTagsAria" aria-label="よく使うメモを挿入"></div>
+      </div>
+
+      <div class="dlg-row">
+        <button type="button" id="memo-clear-btn" data-i18n="memoClearBtn">メモ全消去</button>
+        <button type="button" id="memo-done-btn" class="btn-ok" data-i18n="doneBtn">完了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Help Dialog -->
+  <dialog id="help-dialog" aria-labelledby="help-dialog-title" closedby="any">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <h2 id="help-dialog-title" class="dlg-title" data-i18n="helpTitle">使い方</h2>
+        <button type="button" class="dlg-close" data-close data-i18n-aria="closeAria" aria-label="閉じる">×</button>
+      </div>
+      <ol id="help-list" class="help-list" data-i18n-html="helpStepsHtml"></ol>
+      <p id="help-note" class="help-note" data-i18n-html="helpNotesHtml"></p>
+    </div>
+  </dialog>
+
+  <!-- Confirm Dialog -->
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <div class="dlg-inner">
+      <div class="dlg-head">
+        <h2 id="confirm-dialog-title" class="dlg-title" data-i18n="confirmTitle">確認</h2>
+        <button type="button" class="dlg-close" data-close data-i18n-aria="closeAria" aria-label="閉じる">×</button>
+      </div>
+      <p id="confirm-msg" class="help-note" style="color: var(--text); font-size: 0.92rem;"></p>
+      <div class="dlg-row">
+        <button type="button" id="confirm-cancel-btn" data-i18n="cancelBtn">キャンセル</button>
+        <button type="button" id="confirm-ok-btn" class="btn-danger" data-i18n="okBtn">実行する</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "ffxi-nyzul-lamp-timer-v3";
+      const LEGACY_KEYS = ["ffxi-nyzul-lamp-timer-v2", "ffxi-nyzul-lamp-timer-v1"];
+      const TOTAL_LIMIT_MS = 30 * 60 * 1000;
+      const ALPHA_LABELS = ["A", "B", "C", "D", "E"];
+      const NUM_LABELS = ["1", "2", "3", "4", "5"];
+      const ALERT_MARKS_SEC = [600, 300, 180, 60, 0];
+
+      const MEMO_PRESETS = {
+        ja: ["入口", "奥", "北", "南", "東", "西", "広場", "通路", "小部屋", "階段"],
+        en: ["Entry", "Back", "N", "S", "E", "W", "Room", "Hall", "Side", "Stairs"]
+      };
+
+      const I18N = {
+        ja: {
+          docTitle: "ナイズル ランプ手順 & タイマー",
+          brandTitle: "ナイズル",
+          solverHeading: "ランプ手順支援",
+          timerOpenAria: "突入タイマー設定を開く",
+          timerResetAria: "タイマーリセット",
+          timerStartAria: "タイマー開始",
+          timerPauseAria: "タイマー停止",
+          timerStart: "開始",
+          timerPause: "停止",
+          timerResume: "再開",
+          tagRemaining: "残り",
+          tagElapsed: "経過",
+          tagOver: "超過",
+          settingsTitle: "設定",
+          languageLabel: "言語 / Language",
+          displayModeLabel: "表示モード",
+          modeRemaining: "残り時間 (30分)",
+          modeElapsed: "経過時間",
+          adjustLabel: "経過時間を補正（開始押し忘れ時）",
+          adjMinus5: "−5分",
+          adjMinus1: "−1分",
+          adjPlus1: "＋1分",
+          adjPlus5: "＋5分",
+          soundLabel: "アラート通知音（Web Audio）",
+          soundCheck: "残り 10分・5分・3分・1分・0分 で鳴らす",
+          testSoundBtn: "テスト音を鳴らす",
+          confirmSettingLabel: "確認ダイアログ",
+          confirmCountCheck: "履歴があるときに本数切替を確認する",
+          resetLabel: "リセット",
+          timerResetBtn: "タイマーを 30:00 にリセット",
+          lampCountGroup: "ランプ本数",
+          lampCountUnit: "{n}本",
+          confirmedStripAria: "確定済み手順",
+          labelsBtn: "名前・メモ",
+          labelsTitle: "ランプの名前・メモ",
+          notationLabel: "表記タイプ",
+          memoLabel: "各ランプの短いメモ（最大6文字・任意）",
+          memoPlaceholder: "例: 入口 / 北",
+          memoAria: "ランプ {sym} のメモ",
+          presetTagsAria: "よく使うメモを挿入",
+          memoClearBtn: "メモ全消去",
+          doneBtn: "完了",
+          helpTitle: "使い方",
+          closeAria: "閉じる",
+          confirmTitle: "確認",
+          cancelBtn: "キャンセル",
+          okBtn: "実行する",
+          historyNavGroup: "履歴移動",
+          firstBtn: "⏮ 最初へ",
+          firstAria: "最初に戻る",
+          backBtn: "◀ 戻る",
+          backAria: "1つ戻る",
+          nextBtn: "進む ▶",
+          nextAria: "1つ進む",
+          roundPill: "第{n}回",
+          clearPill: "クリア",
+          statusRemainingHtml: "残り <strong>{rem}</strong> / {total} 通り",
+          statusZeroHtml: "候補 <strong>0</strong> / {total} 通り",
+          statusSolvedHtml: "<strong>手順確定！</strong>",
+          statusClearedHtml: "<strong>全点灯クリア！</strong>",
+          statusClearedNote: "{n}回目で達成（{order}）",
+          statusConflictNote: "矛盾が発生しました。「◀ 戻る」で直前の点灯結果を見直してください。",
+          statusSolvedNote: "この順で押せば全点灯します → {order}",
+          statusFirstNote: "1回目：見つけた順に押して、点灯したランプをタップ",
+          statusAutoNote: "試行済みを除外して次の最適順を自動表示しています",
+          orderTitleActive: "今回押す順",
+          orderTitleCleared: "クリアした順番",
+          orderTitleConflict: "直前の状態",
+          posLabel: "{n}番目",
+          badgeFixed: "確定",
+          badgeClear: "クリア",
+          stateLit: "○ 点灯",
+          stateOff: "× 消灯",
+          cardAria: "{pos} ランプ {sym}{memo}{fixed}: {state}",
+          cardAriaFixed: " 確定済み",
+          litWord: "点灯",
+          offWord: "消灯",
+          recordBtn: "記録して次へ（{n}本点灯）",
+          recordAllLitBtn: "全点灯クリアを記録！",
+          recordClearedBtn: "次のランプへ（最初へ）",
+          recordConflictBtn: "矛盾あり（◀ 戻るで修正）",
+          matrixTitle: "位置ごとの候補",
+          matrixLegend: "★確定 / ○候補 / ・不可",
+          matrixCaption: "各順番ごとのランプ候補状況",
+          matrixLampCol: "ランプ",
+          markConfirmed: "確定",
+          markPossible: "候補",
+          markImpossible: "不可",
+          historyTitle: "試行履歴",
+          historyNewest: "新しい順",
+          historyRedoHint: "進む可 +{n}回",
+          historyEmpty: "まだ試行履歴はありません",
+          historyAtStart: "最初に戻っています（「進む ▶」で復元できます）",
+          historyLitCount: "{lit}/{total}点灯",
+          adjustReadout: "{tag} {rem}（経過 {ela}）",
+          confirmTimerReset: "突入タイマーを 30:00（経過 00:00）にリセットしますか？",
+          confirmCountSwitch: "試行履歴を消去して {n}本 に切り替えますか？",
+          annClear: "全点灯クリア！",
+          annConflict: "一致する候補がありません。戻るボタンで修正してください。",
+          annSolved: "手順確定。{order}",
+          annRecorded: "第{round}回、残り{rem}通り。次は{order}",
+          annBack: "第{round}回に戻りました。",
+          annFwd: "第{round}回に進みました。",
+          annFwdCleared: "クリア状態に進みました。",
+          annStart: "最初に戻りました。タイマーは継続中です。",
+          annCountSwitch: "{n}本モードに切り替えました。",
+          helpStepsHtml:
+            "<li>本数（<strong>3本 / 4本 / 5本</strong>）を選び、マップ探索しながら見つけた順に <strong>A・B・C…</strong> と押します（1回目は自動で発見順 <code>A → B → C…</code> です）。</li>" +
+            "<li>全部押し終えて <strong>点灯したままのランプだけタップ</strong> して <strong>○ 点灯</strong> に切り替え、<strong>記録して次へ</strong> を押します。</li>" +
+            "<li>2回目以降は試行済みを除外し、<strong>最短で絞れる次の順が自動で表示</strong>されます（確定済みのランプは自動で <strong>○ 点灯</strong>）。</li>",
+          helpNotesHtml:
+            "・<strong>⏮ 最初へ</strong> は確認なしで第1回の初期画面に戻ります（タイマーは継続）。押し間違えても <strong>進む ▶</strong> で元の履歴に戻れます。<br>" +
+            "・<strong>◀ 戻る</strong> / <strong>進む ▶</strong> で試行履歴を自由に行き来できます。<br>" +
+            "・タイマー稼働中は自動で画面スリープを防止します（対応ブラウザのみ）。<br>" +
+            "・PCでは 1〜5（位置）または A〜E（ランプ）で点灯切替、Enter で記録、← / Backspace で戻る、→ で進む、Home で最初へ。"
+        },
+        en: {
+          docTitle: "Nyzul Lamp Order & Timer",
+          brandTitle: "Nyzul",
+          solverHeading: "Lamp Order Helper",
+          timerOpenAria: "Open timer settings",
+          timerResetAria: "Reset timer",
+          timerStartAria: "Start timer",
+          timerPauseAria: "Pause timer",
+          timerStart: "Start",
+          timerPause: "Pause",
+          timerResume: "Resume",
+          tagRemaining: "Left",
+          tagElapsed: "Elapsed",
+          tagOver: "Over",
+          settingsTitle: "Settings",
+          languageLabel: "言語 / Language",
+          displayModeLabel: "Display Mode",
+          modeRemaining: "Remaining (30m)",
+          modeElapsed: "Elapsed",
+          adjustLabel: "Adjust elapsed time (if started late)",
+          adjMinus5: "−5m",
+          adjMinus1: "−1m",
+          adjPlus1: "+1m",
+          adjPlus5: "+5m",
+          soundLabel: "Alert Chime (Web Audio)",
+          soundCheck: "Chime at 10m, 5m, 3m, 1m, and 0m left",
+          testSoundBtn: "Play test chime",
+          confirmSettingLabel: "Confirm Dialog",
+          confirmCountCheck: "Confirm before switching lamp count with history",
+          resetLabel: "Reset",
+          timerResetBtn: "Reset timer to 30:00",
+          lampCountGroup: "Lamp Count",
+          lampCountUnit: "{n} Lamps",
+          confirmedStripAria: "Confirmed order",
+          labelsBtn: "Labels",
+          labelsTitle: "Lamp Labels & Notes",
+          notationLabel: "Symbol Style",
+          memoLabel: "Short note per lamp (max 6 chars, optional)",
+          memoPlaceholder: "e.g. Entry / N",
+          memoAria: "Note for lamp {sym}",
+          presetTagsAria: "Insert quick note",
+          memoClearBtn: "Clear Notes",
+          doneBtn: "Done",
+          helpTitle: "Help",
+          closeAria: "Close",
+          confirmTitle: "Confirm",
+          cancelBtn: "Cancel",
+          okBtn: "Confirm",
+          historyNavGroup: "History Navigation",
+          firstBtn: "⏮ Start",
+          firstAria: "Jump to start",
+          backBtn: "◀ Back",
+          backAria: "Step back",
+          nextBtn: "Next ▶",
+          nextAria: "Step forward",
+          roundPill: "Try {n}",
+          clearPill: "CLEAR",
+          statusRemainingHtml: "<strong>{rem}</strong> / {total} possible",
+          statusZeroHtml: "<strong>0</strong> / {total} possible",
+          statusSolvedHtml: "<strong>Order Found!</strong>",
+          statusClearedHtml: "<strong>All Lamps Lit!</strong>",
+          statusClearedNote: "Solved in {n} tries ({order})",
+          statusConflictNote: "No matching order. Use ◀ Back to check the last result.",
+          statusSolvedNote: "Press this order to clear → {order}",
+          statusFirstNote: "Try 1: press in discovery order, then tap the lit lamps",
+          statusAutoNote: "Auto-suggesting the best untried order",
+          orderTitleActive: "Press Order",
+          orderTitleCleared: "Winning Order",
+          orderTitleConflict: "Last State",
+          posLabel: "#{n}",
+          badgeFixed: "FIXED",
+          badgeClear: "CLEAR",
+          stateLit: "○ LIT",
+          stateOff: "× OFF",
+          cardAria: "{pos} lamp {sym}{memo}{fixed}: {state}",
+          cardAriaFixed: " confirmed",
+          litWord: "lit",
+          offWord: "off",
+          recordBtn: "Record & Next ({n} lit)",
+          recordAllLitBtn: "Record All Lit!",
+          recordClearedBtn: "Next Floor (Start)",
+          recordConflictBtn: "Conflict (◀ Back to fix)",
+          matrixTitle: "Possibilities by Position",
+          matrixLegend: "★ Fixed / ○ Possible / ・ Out",
+          matrixCaption: "Remaining lamp possibilities for each position",
+          matrixLampCol: "Lamp",
+          markConfirmed: "Confirmed",
+          markPossible: "Possible",
+          markImpossible: "Eliminated",
+          historyTitle: "History",
+          historyNewest: "Newest first",
+          historyRedoHint: "Next +{n}",
+          historyEmpty: "No attempts recorded yet",
+          historyAtStart: "Back at start (use Next ▶ to restore)",
+          historyLitCount: "{lit}/{total} lit",
+          adjustReadout: "{tag} {rem} (Elapsed {ela})",
+          confirmTimerReset: "Reset the timer to 30:00 (elapsed 00:00)?",
+          confirmCountSwitch: "Clear attempt history and switch to {n} lamps?",
+          annClear: "All lamps lit!",
+          annConflict: "No matching order. Use Back to fix.",
+          annSolved: "Order found: {order}",
+          annRecorded: "Try {round}, {rem} possible. Next: {order}",
+          annBack: "Returned to try {round}.",
+          annFwd: "Moved forward to try {round}.",
+          annFwdCleared: "Moved forward to cleared state.",
+          annStart: "Returned to start. Timer is still running.",
+          annCountSwitch: "Switched to {n} lamps.",
+          helpStepsHtml:
+            "<li>Pick the lamp count (<strong>3 / 4 / 5</strong>) and press lamps as you discover them (Try 1 is automatically <code>A → B → C…</code>).</li>" +
+            "<li>After all lamps are pressed, tap the ones that stayed <strong>○ LIT</strong> and hit <strong>Record &amp; Next</strong>.</li>" +
+            "<li>From Try 2 onward, untried optimal orders are shown automatically (confirmed lamps start pre-marked <strong>○ LIT</strong>).</li>",
+          helpNotesHtml:
+            "・<strong>⏮ Start</strong> resets to Try 1 immediately without a dialog (timer keeps running). Tap <strong>Next ▶</strong> if pressed by mistake.<br>" +
+            "・Use <strong>◀ Back</strong> / <strong>Next ▶</strong> to move freely through history.<br>" +
+            "・Screen stays awake automatically while the timer is running (supported browsers only).<br>" +
+            "・Keyboard: 1–5 (position) or A–E (lamp) to toggle, Enter to record, ← / Backspace for Back, → for Next, Home for Start."
+        }
+      };
+
+      function detectBrowserLang() {
+        const list = Array.isArray(navigator.languages) && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || ""];
+        const primary = String(list[0] || "").toLowerCase();
+        return primary.startsWith("ja") ? "ja" : "en";
+      }
+
+      function t(key, params) {
+        const dict = I18N[state.lang] || I18N.en;
+        let str = dict[key] ?? I18N.ja[key] ?? key;
+        if (params) {
+          for (const [k, v] of Object.entries(params)) {
+            str = str.replaceAll("{" + k + "}", String(v));
+          }
+        }
+        return str;
+      }
+
+      const defaultState = () => ({
+        lang: detectBrowserLang(),
+        count: 4,
+        labelStyle: "alpha",
+        memos: ["", "", "", "", ""],
+        confirmCountSwitch: true,
+        steps: [],   // [{ order: number[], lit: boolean[] }]
+        cursor: 0,   // active history = steps.slice(0, cursor); 0 <= cursor <= steps.length
+        draftLit: [false, false, false, false],
+        timer: {
+          running: false,
+          startTs: null,
+          elapsedMs: 0,
+          mode: "remaining",
+          sound: false,
+          firedAlerts: []
+        }
+      });
+
+      let state = loadState();
+      let permCache = new Map();
+      let currentCandidates = [];
+      let currentConfirmed = [];
+      let currentAutoOrder = null;
+      let lastFocusedMemoIdx = 0;
+      let pendingConfirmAction = null;
+      let timerInterval = null;
+      let audioCtx = null;
+      let wakeLockSentinel = null;
+      let wakeLockPending = false;
+      let animateCardsOnce = false;
+
+      /* ---------- DOM Refs ---------- */
+      const el = {
+        timerDisplayBtn: document.getElementById("timer-display-btn"),
+        timerModeTag: document.getElementById("timer-mode-tag"),
+        timerMain: document.getElementById("timer-main"),
+        timerSub: document.getElementById("timer-sub"),
+        timerToggleBtn: document.getElementById("timer-toggle-btn"),
+        timerToggleLabel: document.getElementById("timer-toggle-label"),
+        timerResetTopBtn: document.getElementById("timer-reset-top-btn"),
+        timerSettingsBtn: document.getElementById("timer-settings-btn"),
+        timerAdjustReadout: document.getElementById("timer-adjust-readout"),
+        modeRemainingBtn: document.getElementById("mode-remaining-btn"),
+        modeElapsedBtn: document.getElementById("mode-elapsed-btn"),
+        langJaBtn: document.getElementById("lang-ja-btn"),
+        langEnBtn: document.getElementById("lang-en-btn"),
+        soundEnabled: document.getElementById("sound-enabled"),
+        confirmCountSwitch: document.getElementById("confirm-count-switch"),
+        testSoundBtn: document.getElementById("test-sound-btn"),
+        timerResetBtn: document.getElementById("timer-reset-btn"),
+
+        countBtns: Array.from(document.querySelectorAll(".seg-btn[data-count]")),
+        labelsBtn: document.getElementById("labels-btn"),
+        helpBtn: document.getElementById("help-btn"),
+
+        statusStrip: document.getElementById("status-strip"),
+        roundPill: document.getElementById("round-pill"),
+        statusCountText: document.getElementById("status-count-text"),
+        confirmedStrip: document.getElementById("confirmed-strip"),
+        statusNote: document.getElementById("status-note"),
+
+        orderTitle: document.getElementById("order-title"),
+        cardsGrid: document.getElementById("cards-grid"),
+        recordBtn: document.getElementById("record-btn"),
+        firstBtn: document.getElementById("first-btn"),
+        undoBtn: document.getElementById("undo-btn"),
+        redoBtn: document.getElementById("redo-btn"),
+
+        matrixHead: document.getElementById("matrix-head"),
+        matrixBody: document.getElementById("matrix-body"),
+        historyCount: document.getElementById("history-count"),
+        historyRedoHint: document.getElementById("history-redo-hint"),
+        historyContainer: document.getElementById("history-container"),
+
+        timerDialog: document.getElementById("timer-dialog"),
+        labelsDialog: document.getElementById("labels-dialog"),
+        helpDialog: document.getElementById("help-dialog"),
+        confirmDialog: document.getElementById("confirm-dialog"),
+        confirmMsg: document.getElementById("confirm-msg"),
+        confirmCancelBtn: document.getElementById("confirm-cancel-btn"),
+        confirmOkBtn: document.getElementById("confirm-ok-btn"),
+
+        labelStyleAlpha: document.getElementById("label-style-alpha"),
+        labelStyleNum: document.getElementById("label-style-num"),
+        memoEditor: document.getElementById("memo-editor"),
+        presetTags: document.getElementById("preset-tags"),
+        memoClearBtn: document.getElementById("memo-clear-btn"),
+        memoDoneBtn: document.getElementById("memo-done-btn"),
+
+        liveAnnouncer: document.getElementById("live-announcer")
+      };
+
+      /* ---------- Persistence ---------- */
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const key of LEGACY_KEYS) {
+              raw = localStorage.getItem(key);
+              if (raw) break;
+            }
+          }
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          const count = [3, 4, 5].includes(parsed.count) ? parsed.count : 4;
+          const lang = parsed.lang === "ja" || parsed.lang === "en"
+            ? parsed.lang
+            : detectBrowserLang();
+          const labelStyle = parsed.labelStyle === "num" ? "num" : "alpha";
+          const confirmCountSwitch = typeof parsed.confirmCountSwitch === "boolean"
+            ? parsed.confirmCountSwitch
+            : true;
+          const memos = Array.from({ length: 5 }, (_, i) =>
+            typeof parsed.memos?.[i] === "string" ? parsed.memos[i].slice(0, 6) : ""
+          );
+          const rawSteps = Array.isArray(parsed.steps)
+            ? parsed.steps
+            : (Array.isArray(parsed.history) ? parsed.history : []);
+          const steps = rawSteps.filter(h =>
+            h &&
+            Array.isArray(h.order) && h.order.length === count &&
+            Array.isArray(h.lit) && h.lit.length === count
+          );
+          const cursor = Number.isInteger(parsed.cursor)
+            ? Math.max(0, Math.min(parsed.cursor, steps.length))
+            : steps.length;
+          const draftLit = Array.from({ length: count }, (_, i) => Boolean(parsed.draftLit?.[i]));
+          const t = parsed.timer || {};
+          return {
+            lang,
+            count,
+            labelStyle,
+            memos,
+            confirmCountSwitch,
+            steps,
+            cursor,
+            draftLit,
+            timer: {
+              running: Boolean(t.running) && typeof t.startTs === "number",
+              startTs: typeof t.startTs === "number" ? t.startTs : null,
+              elapsedMs: typeof t.elapsedMs === "number" && t.elapsedMs >= 0 ? t.elapsedMs : 0,
+              mode: t.mode === "elapsed" ? "elapsed" : "remaining",
+              sound: Boolean(t.sound),
+              firedAlerts: Array.isArray(t.firedAlerts) ? t.firedAlerts.filter(Number.isFinite) : []
+            }
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore storage quota/privacy mode errors
+        }
+      }
+
+      /* ---------- Utilities ---------- */
+      function getActiveHistory() {
+        return state.steps.slice(0, state.cursor);
+      }
+
+      function canRedo() {
+        return state.cursor < state.steps.length;
+      }
+
+      function lampSymbol(idx) {
+        return (state.labelStyle === "num" ? NUM_LABELS : ALPHA_LABELS)[idx] ?? String(idx + 1);
+      }
+
+      function lampMemo(idx) {
+        return state.memos[idx] || "";
+      }
+
+      function formatOrder(seq) {
+        return seq.map(idx => lampSymbol(idx)).join(" → ");
+      }
+
+      function isFloorCleared() {
+        if (state.cursor === 0) return false;
+        const last = state.steps[state.cursor - 1];
+        return Boolean(last && last.lit.every(Boolean));
+      }
+
+      function haptic(ms = 10) {
+        try {
+          if (typeof navigator.vibrate === "function") navigator.vibrate(ms);
+        } catch {
+          // Ignore
+        }
+      }
+
+      function announce(text) {
+        el.liveAnnouncer.textContent = "";
+        requestAnimationFrame(() => {
+          el.liveAnnouncer.textContent = text;
+        });
+      }
+
+      /* ---------- Solver ---------- */
+      function getAllPerms(n) {
+        if (permCache.has(n)) return permCache.get(n);
+        const result = [];
+        const arr = Array.from({ length: n }, (_, i) => i);
+        const generate = (k) => {
+          if (k === 1) {
+            result.push(arr.slice());
+            return;
+          }
+          generate(k - 1);
+          for (let i = 0; i < k - 1; i++) {
+            const swapIdx = k % 2 === 0 ? i : 0;
+            const tmp = arr[swapIdx];
+            arr[swapIdx] = arr[k - 1];
+            arr[k - 1] = tmp;
+            generate(k - 1);
+          }
+        };
+        generate(n);
+        result.sort((a, b) => {
+          for (let i = 0; i < n; i++) {
+            if (a[i] !== b[i]) return a[i] - b[i];
+          }
+          return 0;
+        });
+        permCache.set(n, result);
+        return result;
+      }
+
+      function computeSolver() {
+        const n = state.count;
+        const all = getAllPerms(n);
+        const history = getActiveHistory();
+
+        const candidates = all.filter(perm =>
+          history.every(entry => {
+            for (let i = 0; i < n; i++) {
+              const hit = perm[i] === entry.order[i];
+              if (hit !== entry.lit[i]) return false;
+            }
+            return true;
+          })
+        );
+
+        const confirmed = Array(n).fill(null);
+        if (candidates.length > 0) {
+          for (let pos = 0; pos < n; pos++) {
+            const first = candidates[0][pos];
+            let same = true;
+            for (let c = 1; c < candidates.length; c++) {
+              if (candidates[c][pos] !== first) {
+                same = false;
+                break;
+              }
+            }
+            if (same) confirmed[pos] = first;
+          }
+        }
+
+        let autoOrder = null;
+        if (history.length === 0) {
+          // Round 1 is always discovery order: A -> B -> C -> D (-> E)
+          autoOrder = Array.from({ length: n }, (_, i) => i);
+        } else if (candidates.length === 1 || candidates.length === 2) {
+          autoOrder = candidates[0].slice();
+        } else if (candidates.length > 2) {
+          // Minimax among remaining valid candidates (tie-break by expected remaining)
+          let bestPerm = candidates[0];
+          let bestWorst = Infinity;
+          let bestSumSq = Infinity;
+          const counts = new Int16Array(1 << n);
+
+          for (let gi = 0; gi < candidates.length; gi++) {
+            const guess = candidates[gi];
+            counts.fill(0);
+            for (let si = 0; si < candidates.length; si++) {
+              const secret = candidates[si];
+              let mask = 0;
+              for (let pos = 0; pos < n; pos++) {
+                if (guess[pos] === secret[pos]) mask |= (1 << pos);
+              }
+              counts[mask]++;
+            }
+            let worst = 0;
+            let sumSq = 0;
+            for (let m = 0; m < counts.length; m++) {
+              const c = counts[m];
+              if (c > 0) {
+                if (c > worst) worst = c;
+                sumSq += c * c;
+              }
+            }
+            if (worst < bestWorst || (worst === bestWorst && sumSq < bestSumSq)) {
+              bestWorst = worst;
+              bestSumSq = sumSq;
+              bestPerm = guess;
+            }
+          }
+          autoOrder = bestPerm.slice();
+        }
+
+        currentCandidates = candidates;
+        currentConfirmed = confirmed;
+        currentAutoOrder = autoOrder;
+      }
+
+      function getActiveOrder() {
+        if (isFloorCleared()) {
+          return state.steps[state.cursor - 1].order.slice();
+        }
+        if (currentAutoOrder) {
+          return currentAutoOrder.slice();
+        }
+        const history = getActiveHistory();
+        const last = history[history.length - 1];
+        return last ? last.order.slice() : Array.from({ length: state.count }, (_, i) => i);
+      }
+
+      function syncDraftLitToConfirmed(order) {
+        state.draftLit = order.map((idx, pos) => currentConfirmed[pos] === idx);
+      }
+
+      /* ---------- Render ---------- */
+      function renderAll() {
+        computeSolver();
+        renderToolbar();
+        renderStatus();
+        renderCards();
+        renderActions();
+        renderMatrix();
+        renderHistory();
+        animateCardsOnce = false;
+      }
+
+      function applyStaticI18n() {
+        document.documentElement.lang = state.lang;
+        document.title = t("docTitle");
+        document.querySelectorAll("[data-i18n]").forEach(node => {
+          node.textContent = t(node.dataset.i18n);
+        });
+        document.querySelectorAll("[data-i18n-html]").forEach(node => {
+          node.innerHTML = t(node.dataset.i18nHtml);
+        });
+        document.querySelectorAll("[data-i18n-aria]").forEach(node => {
+          node.setAttribute("aria-label", t(node.dataset.i18nAria));
+        });
+        el.langJaBtn.setAttribute("aria-pressed", String(state.lang === "ja"));
+        el.langEnBtn.setAttribute("aria-pressed", String(state.lang === "en"));
+      }
+
+      function setLanguage(lang) {
+        if (lang !== "ja" && lang !== "en") return;
+        if (state.lang === lang) return;
+        haptic(10);
+        state.lang = lang;
+        saveState();
+        applyStaticI18n();
+        renderAll();
+        renderTimer();
+        if (el.labelsDialog.open) renderMemoEditor();
+      }
+
+      function renderToolbar() {
+        el.countBtns.forEach(btn => {
+          const c = Number(btn.dataset.count);
+          btn.textContent = t("lampCountUnit", { n: c });
+          btn.setAttribute("aria-pressed", String(c === state.count));
+        });
+      }
+
+      function renderStatus() {
+        const n = state.count;
+        const total = getAllPerms(n).length;
+        const rem = currentCandidates.length;
+        const cleared = isFloorCleared();
+        const activeOrder = getActiveOrder();
+
+        el.roundPill.textContent = cleared
+          ? t("clearPill")
+          : t("roundPill", { n: state.cursor + 1 });
+
+        el.confirmedStrip.textContent = "";
+        for (let i = 0; i < n; i++) {
+          const span = document.createElement("span");
+          span.className = "mini-slot";
+          if (cleared) {
+            span.classList.add("is-solved");
+            span.textContent = lampSymbol(activeOrder[i]);
+          } else if (rem === 1 && currentAutoOrder) {
+            span.classList.add("is-solved");
+            span.textContent = lampSymbol(currentAutoOrder[i]);
+          } else if (currentConfirmed[i] !== null) {
+            span.classList.add("is-fixed");
+            span.textContent = lampSymbol(currentConfirmed[i]);
+          } else {
+            span.textContent = "−";
+          }
+          el.confirmedStrip.appendChild(span);
+        }
+
+        if (cleared) {
+          el.statusStrip.dataset.status = "cleared";
+          el.statusCountText.innerHTML = t("statusClearedHtml");
+          el.statusNote.textContent = t("statusClearedNote", { n: state.cursor, order: formatOrder(activeOrder) });
+        } else if (rem === 0) {
+          el.statusStrip.dataset.status = "conflict";
+          el.statusCountText.innerHTML = t("statusZeroHtml", { total });
+          el.statusNote.textContent = t("statusConflictNote");
+        } else if (rem === 1 && currentAutoOrder) {
+          el.statusStrip.dataset.status = "solved";
+          el.statusCountText.innerHTML = t("statusSolvedHtml");
+          el.statusNote.textContent = t("statusSolvedNote", { order: formatOrder(currentAutoOrder) });
+        } else {
+          el.statusStrip.dataset.status = "active";
+          el.statusCountText.innerHTML = t("statusRemainingHtml", { rem, total });
+          el.statusNote.textContent = state.cursor === 0
+            ? t("statusFirstNote")
+            : t("statusAutoNote");
+        }
+      }
+
+      function renderCards() {
+        const n = state.count;
+        const cleared = isFloorCleared();
+        const conflict = currentCandidates.length === 0;
+        const activeOrder = getActiveOrder();
+
+        el.orderTitle.textContent = cleared
+          ? t("orderTitleCleared")
+          : (conflict ? t("orderTitleConflict") : t("orderTitleActive"));
+
+        el.cardsGrid.style.setProperty("--n", String(n));
+        el.cardsGrid.classList.toggle("is-fresh", animateCardsOnce);
+        el.cardsGrid.textContent = "";
+
+        for (let pos = 0; pos < n; pos++) {
+          const idx = activeOrder[pos];
+          const isLit = cleared ? true : Boolean(state.draftLit[pos]);
+          const isConfirmed = !cleared && currentConfirmed[pos] === idx && currentCandidates.length > 0;
+          const memoText = lampMemo(idx);
+          const posText = t("posLabel", { n: pos + 1 });
+
+          const col = document.createElement("div");
+          col.className = "card-col";
+
+          const posLabel = document.createElement("div");
+          posLabel.className = "card-pos";
+          posLabel.textContent = posText;
+          col.appendChild(posLabel);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "lamp-card" + (cleared ? " is-cleared" : "");
+          btn.disabled = cleared || conflict;
+          btn.setAttribute("aria-pressed", String(isLit));
+          btn.setAttribute(
+            "aria-label",
+            t("cardAria", {
+              pos: posText,
+              sym: lampSymbol(idx),
+              memo: memoText ? " " + memoText : "",
+              fixed: isConfirmed ? t("cardAriaFixed") : "",
+              state: isLit ? t("litWord") : t("offWord")
+            })
+          );
+
+          if (cleared) {
+            const badge = document.createElement("span");
+            badge.className = "lamp-card-badge";
+            badge.textContent = t("badgeClear");
+            btn.appendChild(badge);
+          } else if (isConfirmed) {
+            const badge = document.createElement("span");
+            badge.className = "lamp-card-badge";
+            badge.textContent = t("badgeFixed");
+            btn.appendChild(badge);
+          }
+
+          const top = document.createElement("div");
+          top.className = "lamp-card-top";
+
+          const sym = document.createElement("span");
+          sym.className = "lamp-card-sym";
+          sym.textContent = lampSymbol(idx);
+          top.appendChild(sym);
+
+          if (memoText) {
+            const memo = document.createElement("span");
+            memo.className = "lamp-card-memo";
+            memo.textContent = memoText;
+            top.appendChild(memo);
+          }
+          btn.appendChild(top);
+
+          const statePill = document.createElement("span");
+          statePill.className = "lamp-card-state";
+          statePill.textContent = isLit ? t("stateLit") : t("stateOff");
+          btn.appendChild(statePill);
+
+          btn.addEventListener("click", () => {
+            if (cleared || conflict) return;
+            toggleDraftLit(pos);
+          });
+
+          col.appendChild(btn);
+          el.cardsGrid.appendChild(col);
+        }
+      }
+
+      function renderActions() {
+        const cleared = isFloorCleared();
+        const conflict = currentCandidates.length === 0;
+        const litCount = state.draftLit.filter(Boolean).length;
+
+        el.firstBtn.disabled = state.cursor === 0 && !state.draftLit.some(Boolean);
+        el.undoBtn.disabled = state.cursor === 0;
+        el.redoBtn.disabled = !canRedo();
+
+        if (cleared) {
+          el.recordBtn.disabled = false;
+          el.recordBtn.classList.add("is-ok");
+          el.recordBtn.textContent = t("recordClearedBtn");
+        } else if (conflict) {
+          el.recordBtn.disabled = true;
+          el.recordBtn.classList.remove("is-ok");
+          el.recordBtn.textContent = t("recordConflictBtn");
+        } else if (litCount === state.count) {
+          el.recordBtn.disabled = false;
+          el.recordBtn.classList.add("is-ok");
+          el.recordBtn.textContent = t("recordAllLitBtn");
+        } else {
+          el.recordBtn.disabled = false;
+          el.recordBtn.classList.remove("is-ok");
+          el.recordBtn.textContent = t("recordBtn", { n: litCount });
+        }
+      }
+
+      function renderMatrix() {
+        const n = state.count;
+        el.matrixHead.textContent = "";
+        el.matrixBody.textContent = "";
+
+        const headRow = document.createElement("tr");
+        const corner = document.createElement("th");
+        corner.scope = "col";
+        corner.textContent = t("matrixLampCol");
+        headRow.appendChild(corner);
+
+        for (let pos = 0; pos < n; pos++) {
+          const th = document.createElement("th");
+          th.scope = "col";
+          th.textContent = t("posLabel", { n: pos + 1 });
+          headRow.appendChild(th);
+        }
+        el.matrixHead.appendChild(headRow);
+
+        const possibleByPos = Array.from({ length: n }, () => new Set());
+        for (const perm of currentCandidates) {
+          for (let pos = 0; pos < n; pos++) {
+            possibleByPos[pos].add(perm[pos]);
+          }
+        }
+
+        for (let idx = 0; idx < n; idx++) {
+          const tr = document.createElement("tr");
+          const rowHead = document.createElement("th");
+          rowHead.scope = "row";
+          rowHead.textContent = lampSymbol(idx);
+          const memoText = lampMemo(idx);
+          if (memoText) {
+            const ms = document.createElement("span");
+            ms.className = "matrix-memo";
+            ms.textContent = memoText;
+            rowHead.appendChild(ms);
+          }
+          tr.appendChild(rowHead);
+
+          for (let pos = 0; pos < n; pos++) {
+            const td = document.createElement("td");
+            const mark = document.createElement("span");
+            mark.className = "cell-mark";
+            if (currentConfirmed[pos] === idx && currentCandidates.length > 0) {
+              mark.classList.add("is-confirmed");
+              mark.textContent = "★";
+              mark.setAttribute("aria-label", t("markConfirmed"));
+            } else if (possibleByPos[pos].has(idx)) {
+              mark.classList.add("is-possible");
+              mark.textContent = "○";
+              mark.setAttribute("aria-label", t("markPossible"));
+            } else {
+              mark.classList.add("is-impossible");
+              mark.textContent = "・";
+              mark.setAttribute("aria-label", t("markImpossible"));
+            }
+            td.appendChild(mark);
+            tr.appendChild(td);
+          }
+          el.matrixBody.appendChild(tr);
+        }
+      }
+
+      function renderHistory() {
+        const history = getActiveHistory();
+        const len = history.length;
+        const redoCount = state.steps.length - state.cursor;
+        el.historyCount.textContent = "(" + len + ")";
+        el.historyRedoHint.textContent = redoCount > 0
+          ? t("historyRedoHint", { n: redoCount })
+          : t("historyNewest");
+        el.historyContainer.textContent = "";
+
+        if (len === 0) {
+          const p = document.createElement("p");
+          p.className = "empty-note";
+          p.textContent = redoCount > 0
+            ? t("historyAtStart")
+            : t("historyEmpty");
+          el.historyContainer.appendChild(p);
+          return;
+        }
+
+        const ol = document.createElement("ol");
+        ol.className = "history-list";
+
+        for (let i = len - 1; i >= 0; i--) {
+          const entry = history[i];
+          const li = document.createElement("li");
+          li.className = "history-item";
+
+          const num = document.createElement("span");
+          num.className = "history-num";
+          num.textContent = "#" + (i + 1);
+          li.appendChild(num);
+
+          const seq = document.createElement("div");
+          seq.className = "history-seq";
+          entry.order.forEach((lampIdx, pos) => {
+            if (pos > 0) {
+              const arr = document.createElement("span");
+              arr.className = "h-arrow";
+              arr.setAttribute("aria-hidden", "true");
+              arr.textContent = "→";
+              seq.appendChild(arr);
+            }
+            const chip = document.createElement("span");
+            chip.className = "h-chip" + (entry.lit[pos] ? " is-lit" : "");
+            chip.textContent = lampSymbol(lampIdx) + (entry.lit[pos] ? "○" : "×");
+            seq.appendChild(chip);
+          });
+          li.appendChild(seq);
+
+          const litSum = entry.lit.filter(Boolean).length;
+          const meta = document.createElement("span");
+          meta.className = "history-meta";
+          meta.textContent = t("historyLitCount", { lit: litSum, total: entry.order.length });
+          li.appendChild(meta);
+
+          ol.appendChild(li);
+        }
+
+        el.historyContainer.appendChild(ol);
+      }
+
+      /* ---------- Solver Actions ---------- */
+      function toggleDraftLit(pos) {
+        if (pos < 0 || pos >= state.count || isFloorCleared() || currentCandidates.length === 0) return;
+        haptic(12);
+        state.draftLit[pos] = !state.draftLit[pos];
+        saveState();
+        renderCards();
+        renderActions();
+      }
+
+      function onPrimaryAction() {
+        if (isFloorCleared()) {
+          goToStart();
+          return;
+        }
+        if (currentCandidates.length === 0) return;
+
+        haptic(18);
+        const order = getActiveOrder();
+        const lit = state.draftLit.slice();
+        const allLit = lit.every(Boolean);
+
+        // Recording a new attempt branches cleanly from current cursor
+        state.steps = state.steps.slice(0, state.cursor);
+        state.steps.push({ order, lit });
+        state.cursor = state.steps.length;
+        computeSolver();
+        animateCardsOnce = true;
+
+        if (allLit) {
+          playChime("clear");
+          announce(t("annClear"));
+        } else if (currentCandidates.length === 0) {
+          playChime("warn");
+          announce(t("annConflict"));
+        } else {
+          const nextOrder = getActiveOrder();
+          syncDraftLitToConfirmed(nextOrder);
+          if (currentCandidates.length === 1) {
+            playChime("solved");
+            announce(t("annSolved", { order: formatOrder(nextOrder) }));
+          } else {
+            announce(t("annRecorded", { round: state.cursor + 1, rem: currentCandidates.length, order: formatOrder(nextOrder) }));
+          }
+        }
+
+        saveState();
+        renderAll();
+      }
+
+      function goBack() {
+        if (state.cursor === 0) return;
+        haptic(12);
+        state.cursor -= 1;
+        state.draftLit = state.steps[state.cursor].lit.slice();
+        animateCardsOnce = true;
+        saveState();
+        renderAll();
+        announce(t("annBack", { round: state.cursor + 1 }));
+      }
+
+      function goForward() {
+        if (!canRedo()) return;
+        haptic(12);
+        state.cursor += 1;
+        computeSolver();
+        if (isFloorCleared()) {
+          state.draftLit = Array(state.count).fill(true);
+        } else if (state.cursor < state.steps.length) {
+          state.draftLit = state.steps[state.cursor].lit.slice();
+        } else {
+          syncDraftLitToConfirmed(getActiveOrder());
+        }
+        animateCardsOnce = true;
+        saveState();
+        renderAll();
+        announce(isFloorCleared() ? t("annFwdCleared") : t("annFwd", { round: state.cursor + 1 }));
+      }
+
+      function goToStart() {
+        if (state.cursor === 0 && !state.draftLit.some(Boolean)) return;
+        haptic(14);
+        // Non-destructive: keeps steps intact so "進む/Next" can recover if tapped accidentally
+        state.cursor = 0;
+        state.draftLit = Array(state.count).fill(false);
+        animateCardsOnce = true;
+        saveState();
+        renderAll();
+        announce(t("annStart"));
+      }
+
+      function setLampCount(newCount) {
+        if (newCount === state.count) return;
+        const doSwitch = () => {
+          haptic(12);
+          state.count = newCount;
+          state.steps = [];
+          state.cursor = 0;
+          state.draftLit = Array(newCount).fill(false);
+          animateCardsOnce = true;
+          saveState();
+          renderAll();
+          announce(t("annCountSwitch", { n: newCount }));
+        };
+
+        if (state.cursor > 0 && state.confirmCountSwitch) {
+          openConfirm(
+            t("confirmCountSwitch", { n: newCount }),
+            doSwitch
+          );
+        } else if (state.cursor > 0) {
+          doSwitch();
+        } else {
+          const nextLit = Array.from({ length: newCount }, (_, i) => Boolean(state.draftLit[i]));
+          state.count = newCount;
+          state.steps = [];
+          state.cursor = 0;
+          state.draftLit = nextLit;
+          saveState();
+          renderAll();
+        }
+      }
+
+      /* ---------- Timer Engine ---------- */
+      function getElapsedMs() {
+        if (state.timer.running && state.timer.startTs !== null) {
+          return Math.max(0, Date.now() - state.timer.startTs);
+        }
+        return Math.max(0, state.timer.elapsedMs);
+      }
+
+      function formatMs(ms) {
+        const totalSec = Math.floor(Math.max(0, ms) / 1000);
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const mm = String(m).padStart(2, "0");
+        const ss = String(s).padStart(2, "0");
+        if (h > 0) return h + ":" + mm + ":" + ss;
+        return mm + ":" + ss;
+      }
+
+      function renderTimer() {
+        const elapsed = getElapsedMs();
+        const remaining = TOTAL_LIMIT_MS - elapsed;
+        const isOver = remaining < 0;
+        const remText = isOver ? "+" + formatMs(-remaining) : formatMs(remaining);
+        const elaText = formatMs(elapsed);
+
+        let visualState = "normal";
+        if (isOver) visualState = "over";
+        else if (remaining <= 5 * 60 * 1000) visualState = "danger";
+        else if (remaining <= 10 * 60 * 1000) visualState = "warn";
+
+        el.timerDisplayBtn.dataset.running = String(state.timer.running);
+        el.timerDisplayBtn.dataset.state = visualState;
+
+        const remTag = isOver ? t("tagOver") : t("tagRemaining");
+        const elaTag = t("tagElapsed");
+        if (state.timer.mode === "remaining") {
+          el.timerModeTag.textContent = remTag;
+          el.timerMain.textContent = remText;
+          el.timerSub.textContent = elaTag + " " + elaText;
+        } else {
+          el.timerModeTag.textContent = elaTag;
+          el.timerMain.textContent = elaText;
+          el.timerSub.textContent = remTag + " " + remText;
+        }
+
+        el.timerAdjustReadout.textContent = t("adjustReadout", { tag: remTag, rem: remText, ela: elaText });
+
+        el.timerToggleBtn.setAttribute("aria-pressed", String(state.timer.running));
+        el.timerToggleBtn.setAttribute("aria-label", state.timer.running ? t("timerPauseAria") : t("timerStartAria"));
+        el.timerToggleLabel.textContent = state.timer.running ? t("timerPause") : (elapsed > 0 ? t("timerResume") : t("timerStart"));
+        el.timerResetTopBtn.disabled = !state.timer.running && elapsed === 0;
+
+        el.modeRemainingBtn.setAttribute("aria-pressed", String(state.timer.mode === "remaining"));
+        el.modeElapsedBtn.setAttribute("aria-pressed", String(state.timer.mode === "elapsed"));
+        el.soundEnabled.checked = state.timer.sound;
+        el.confirmCountSwitch.checked = state.confirmCountSwitch;
+
+        if (state.timer.running && state.timer.sound) {
+          const remSec = remaining / 1000;
+          for (const mark of ALERT_MARKS_SEC) {
+            if (remSec <= mark && !state.timer.firedAlerts.includes(mark)) {
+              state.timer.firedAlerts.push(mark);
+              saveState();
+              playChime(mark === 0 ? "over" : "alert");
+              break;
+            }
+          }
+        }
+      }
+
+      function startTimerLoop() {
+        if (timerInterval !== null) clearInterval(timerInterval);
+        timerInterval = state.timer.running ? setInterval(renderTimer, 250) : null;
+        syncWakeLock();
+      }
+
+      function toggleTimer() {
+        haptic(14);
+        ensureAudioReady();
+        if (state.timer.running) {
+          state.timer.elapsedMs = getElapsedMs();
+          state.timer.startTs = null;
+          state.timer.running = false;
+        } else {
+          state.timer.startTs = Date.now() - state.timer.elapsedMs;
+          state.timer.running = true;
+        }
+        saveState();
+        startTimerLoop();
+        renderTimer();
+      }
+
+      function adjustTimerElapsed(deltaSec) {
+        haptic(10);
+        const currentElapsed = getElapsedMs();
+        const nextElapsed = Math.max(0, currentElapsed + deltaSec * 1000);
+        if (state.timer.running) {
+          state.timer.startTs = Date.now() - nextElapsed;
+        } else {
+          state.timer.elapsedMs = nextElapsed;
+        }
+        const nextRemSec = (TOTAL_LIMIT_MS - nextElapsed) / 1000;
+        state.timer.firedAlerts = ALERT_MARKS_SEC.filter(m => nextRemSec <= m);
+        saveState();
+        renderTimer();
+      }
+
+      function resetTimer() {
+        haptic(16);
+        state.timer.running = false;
+        state.timer.startTs = null;
+        state.timer.elapsedMs = 0;
+        state.timer.firedAlerts = [];
+        saveState();
+        startTimerLoop();
+        renderTimer();
+      }
+
+      /* ---------- Web Audio Chime ---------- */
+      function ensureAudioReady() {
+        if (!state.timer.sound) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      function playChime(type) {
+        if (!state.timer.sound && type !== "test") return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+          const now = audioCtx.currentTime;
+          const seqs = {
+            alert: [[660, 0, 0.14], [880, 0.16, 0.18]],
+            over: [[440, 0, 0.22], [392, 0.25, 0.22], [330, 0.5, 0.35]],
+            solved: [[587, 0, 0.1], [880, 0.12, 0.16]],
+            clear: [[523, 0, 0.12], [659, 0.13, 0.12], [784, 0.26, 0.12], [1047, 0.39, 0.28]],
+            warn: [[240, 0, 0.18]],
+            test: [[660, 0, 0.12], [990, 0.14, 0.2]]
+          };
+          const notes = seqs[type] || seqs.alert;
+          for (const [freq, offset, dur] of notes) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + offset);
+            gain.gain.setValueAtTime(0.0001, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + offset + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + dur + 0.02);
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      /* ---------- Wake Lock (auto-linked to running timer) ---------- */
+      function initWakeLock() {
+        if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") return;
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") syncWakeLock();
+        });
+        document.addEventListener("pointerdown", () => {
+          if (state.timer.running && !wakeLockSentinel) syncWakeLock();
+        }, { passive: true });
+      }
+
+      async function syncWakeLock() {
+        if (!("wakeLock" in navigator) || typeof navigator.wakeLock.request !== "function") return;
+        if (state.timer.running && document.visibilityState === "visible") {
+          if (wakeLockSentinel || wakeLockPending) return;
+          wakeLockPending = true;
+          try {
+            const sentinel = await navigator.wakeLock.request("screen");
+            if (!state.timer.running) {
+              await sentinel.release();
+            } else {
+              wakeLockSentinel = sentinel;
+              sentinel.addEventListener("release", () => {
+                if (wakeLockSentinel === sentinel) wakeLockSentinel = null;
+              });
+            }
+          } catch {
+            // Silently ignore (e.g. battery saver or gesture required)
+          } finally {
+            wakeLockPending = false;
+          }
+        } else if (wakeLockSentinel) {
+          const sentinel = wakeLockSentinel;
+          wakeLockSentinel = null;
+          try {
+            await sentinel.release();
+          } catch {
+            // Ignore
+          }
+        }
+      }
+
+      /* ---------- Labels & Memo Dialog ---------- */
+      function renderMemoEditor() {
+        el.labelStyleAlpha.setAttribute("aria-pressed", String(state.labelStyle === "alpha"));
+        el.labelStyleNum.setAttribute("aria-pressed", String(state.labelStyle === "num"));
+        el.memoEditor.textContent = "";
+
+        for (let i = 0; i < state.count; i++) {
+          const row = document.createElement("div");
+          row.className = "memo-edit-row";
+
+          const badge = document.createElement("span");
+          badge.className = "memo-sym";
+          badge.textContent = lampSymbol(i);
+          row.appendChild(badge);
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "memo-input" + (i === lastFocusedMemoIdx ? " is-active-target" : "");
+          input.maxLength = 6;
+          input.value = state.memos[i] || "";
+          input.setAttribute("aria-label", t("memoAria", { sym: lampSymbol(i) }));
+          input.placeholder = t("memoPlaceholder");
+          input.addEventListener("focus", () => {
+            lastFocusedMemoIdx = i;
+            el.memoEditor.querySelectorAll(".memo-input").forEach((node, ni) => {
+              node.classList.toggle("is-active-target", ni === i);
+            });
+          });
+          input.addEventListener("input", () => {
+            state.memos[i] = input.value.slice(0, 6);
+            saveState();
+            renderCards();
+            renderMatrix();
+          });
+          row.appendChild(input);
+
+          el.memoEditor.appendChild(row);
+        }
+
+        el.presetTags.textContent = "";
+        const tags = MEMO_PRESETS[state.lang] || MEMO_PRESETS.en;
+        for (const tag of tags) {
+          const tagBtn = document.createElement("button");
+          tagBtn.type = "button";
+          tagBtn.className = "tag-btn";
+          tagBtn.textContent = tag;
+          tagBtn.addEventListener("click", () => {
+            const idx = Math.min(lastFocusedMemoIdx, state.count - 1);
+            state.memos[idx] = tag;
+            saveState();
+            lastFocusedMemoIdx = (idx + 1) % state.count;
+            renderMemoEditor();
+            renderCards();
+            renderMatrix();
+          });
+          el.presetTags.appendChild(tagBtn);
+        }
+      }
+
+      /* ---------- Dialog Helpers ---------- */
+      function setupDialogLightDismiss(dlg) {
+        dlg.addEventListener("click", (e) => {
+          if (e.target === dlg) dlg.close();
+        });
+        dlg.querySelectorAll("[data-close]").forEach(btn => {
+          btn.addEventListener("click", () => dlg.close());
+        });
+      }
+
+      function openConfirm(message, onConfirm) {
+        el.confirmMsg.textContent = message;
+        pendingConfirmAction = onConfirm;
+        el.confirmDialog.showModal();
+      }
+
+      /* ---------- Events ---------- */
+      function bindEvents() {
+        setupDialogLightDismiss(el.timerDialog);
+        setupDialogLightDismiss(el.labelsDialog);
+        setupDialogLightDismiss(el.helpDialog);
+        setupDialogLightDismiss(el.confirmDialog);
+
+        el.confirmCancelBtn.addEventListener("click", () => {
+          pendingConfirmAction = null;
+          el.confirmDialog.close();
+        });
+        el.confirmOkBtn.addEventListener("click", () => {
+          const fn = pendingConfirmAction;
+          pendingConfirmAction = null;
+          el.confirmDialog.close();
+          if (typeof fn === "function") fn();
+        });
+        el.confirmDialog.addEventListener("close", () => {
+          pendingConfirmAction = null;
+        });
+
+        // Timer controls
+        el.timerToggleBtn.addEventListener("click", toggleTimer);
+        el.timerResetTopBtn.addEventListener("click", () => {
+          openConfirm(t("confirmTimerReset"), resetTimer);
+        });
+        el.langJaBtn.addEventListener("click", () => setLanguage("ja"));
+        el.langEnBtn.addEventListener("click", () => setLanguage("en"));
+        el.timerDisplayBtn.addEventListener("click", () => {
+          renderTimer();
+          el.timerDialog.showModal();
+        });
+        el.timerSettingsBtn.addEventListener("click", () => {
+          renderTimer();
+          el.timerDialog.showModal();
+        });
+        el.modeRemainingBtn.addEventListener("click", () => {
+          state.timer.mode = "remaining";
+          saveState();
+          renderTimer();
+        });
+        el.modeElapsedBtn.addEventListener("click", () => {
+          state.timer.mode = "elapsed";
+          saveState();
+          renderTimer();
+        });
+        document.querySelectorAll("[data-adjust]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            adjustTimerElapsed(Number(btn.dataset.adjust));
+          });
+        });
+        el.soundEnabled.addEventListener("change", () => {
+          state.timer.sound = el.soundEnabled.checked;
+          if (state.timer.sound) ensureAudioReady();
+          saveState();
+        });
+        el.confirmCountSwitch.addEventListener("change", () => {
+          state.confirmCountSwitch = el.confirmCountSwitch.checked;
+          saveState();
+        });
+        el.testSoundBtn.addEventListener("click", () => playChime("test"));
+        el.timerResetBtn.addEventListener("click", () => {
+          el.timerDialog.close();
+          openConfirm(t("confirmTimerReset"), resetTimer);
+        });
+
+        // Lamp count
+        el.countBtns.forEach(btn => {
+          btn.addEventListener("click", () => setLampCount(Number(btn.dataset.count)));
+        });
+
+        // Utilities
+        el.labelsBtn.addEventListener("click", () => {
+          lastFocusedMemoIdx = 0;
+          renderMemoEditor();
+          el.labelsDialog.showModal();
+        });
+        el.labelStyleAlpha.addEventListener("click", () => {
+          state.labelStyle = "alpha";
+          saveState();
+          renderMemoEditor();
+          renderAll();
+        });
+        el.labelStyleNum.addEventListener("click", () => {
+          state.labelStyle = "num";
+          saveState();
+          renderMemoEditor();
+          renderAll();
+        });
+        el.memoClearBtn.addEventListener("click", () => {
+          state.memos = ["", "", "", "", ""];
+          saveState();
+          renderMemoEditor();
+          renderCards();
+          renderMatrix();
+        });
+        el.memoDoneBtn.addEventListener("click", () => el.labelsDialog.close());
+
+        el.helpBtn.addEventListener("click", () => el.helpDialog.showModal());
+
+        // Main actions & history navigation
+        el.recordBtn.addEventListener("click", onPrimaryAction);
+        el.firstBtn.addEventListener("click", goToStart);
+        el.undoBtn.addEventListener("click", goBack);
+        el.redoBtn.addEventListener("click", goForward);
+
+        // Keyboard shortcuts
+        document.addEventListener("keydown", (e) => {
+          if (e.target.closest("input, textarea, select") || document.querySelector("dialog[open]")) {
+            return;
+          }
+          const key = e.key.toLowerCase();
+          if (key >= "1" && key <= String(state.count)) {
+            toggleDraftLit(Number(key) - 1);
+          } else if (["a", "b", "c", "d", "e"].includes(key)) {
+            const lampIdx = ALPHA_LABELS.indexOf(key.toUpperCase());
+            if (lampIdx >= 0 && lampIdx < state.count) {
+              const pos = getActiveOrder().indexOf(lampIdx);
+              if (pos !== -1) toggleDraftLit(pos);
+            }
+          } else if (e.key === "Backspace" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            goBack();
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            goForward();
+          } else if (e.key === "Home") {
+            e.preventDefault();
+            goToStart();
+          } else if (e.key === "Enter" && !el.recordBtn.disabled) {
+            e.preventDefault();
+            onPrimaryAction();
+          }
+        });
+      }
+
+      /* ---------- Init ---------- */
+      applyStaticI18n();
+      bindEvents();
+      initWakeLock();
+      renderAll();
+      renderTimer();
+      startTimerLoop();
+    })();
+  </script>
+</body>
+</html>
