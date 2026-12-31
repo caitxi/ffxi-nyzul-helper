@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d121a">
   <meta name="description" content="FFXI ナイズル島のランプ手順支援と突入タイマーをまとめたスマホ・タブレット向け単体HTMLツール">
-  <title>ナイズル ランプ手順 &amp; タイマー</title>
+  <title>FFXI Nyzul Helper</title>
   <style>
     :root {
       color-scheme: dark;
@@ -157,10 +157,12 @@
       font-weight: 700;
       letter-spacing: 0.02em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       color: var(--text);
     }
 
-    @media (max-width: 479px) {
+    @media (max-width: 639px) {
       .brand-title {
         display: none;
       }
@@ -1210,7 +1212,7 @@
           <path d="M10 22h4"/>
           <path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/>
         </svg>
-        <h1 class="brand-title" data-i18n="brandTitle">ナイズル</h1>
+        <h1 class="brand-title" data-i18n="brandTitle">FFXI Nyzul Helper</h1>
       </div>
 
       <button type="button" id="timer-display-btn" class="timer-display-btn" data-i18n-aria="timerOpenAria" aria-label="突入タイマー設定を開く">
@@ -1448,8 +1450,8 @@
 
       const I18N = {
         ja: {
-          docTitle: "ナイズル ランプ手順 & タイマー",
-          brandTitle: "ナイズル",
+          docTitle: "FFXI Nyzul Helper",
+          brandTitle: "FFXI Nyzul Helper",
           solverHeading: "ランプ手順支援",
           timerOpenAria: "突入タイマー設定を開く",
           timerResetAria: "タイマーリセット",
@@ -1565,8 +1567,8 @@
             "・PCでは 1〜5（位置）または A〜E（ランプ）で点灯切替、Enter で記録、← / Backspace で戻る、→ で進む、Home で最初へ。"
         },
         en: {
-          docTitle: "Nyzul Lamp Order & Timer",
-          brandTitle: "Nyzul",
+          docTitle: "FFXI Nyzul Helper",
+          brandTitle: "FFXI Nyzul Helper",
           solverHeading: "Lamp Order Helper",
           timerOpenAria: "Open timer settings",
           timerResetAria: "Reset timer",
